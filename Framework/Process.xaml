@@ -1,0 +1,353 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Process" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common" xmlns:str="clr-namespace:System.Text.RegularExpressions;assembly=System.Text.RegularExpressions" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property sap2010:Annotation.AnnotationText="Transaction item to be processed." Name="in_TransactionItem" Type="InArgument(ui:QueueItem)" />
+    <x:Property sap2010:Annotation.AnnotationText="Dictionary structure to store configuration data of the process (settings, constants and assets)." Name="in_Config" Type="InArgument(scg:Dictionary(x:String, x:Object))" />
+  </x:Members>
+  <VisualBasic.Settings>
+    <x:Null />
+  </VisualBasic.Settings>
+  <sap:VirtualizedContainerService.HintSize>1200,1600</sap:VirtualizedContainerService.HintSize>
+  <sap2010:WorkflowViewState.IdRef>ProcessTransaction_1</sap2010:WorkflowViewState.IdRef>
+  <TextExpression.NamespacesForImplementation>
+    <scg:List x:TypeArguments="x:String" Capacity="60">
+      <x:String>GlobalConstantsNamespace</x:String>
+      <x:String>GlobalVariablesNamespace</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>Microsoft.VisualBasic.Activities</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Activities</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Text.RegularExpressions</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>UiPath.Excel.Activities</x:String>
+      <x:String>UiPath.PDF.Activities</x:String>
+    </scg:List>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <scg:List x:TypeArguments="AssemblyReference" Capacity="45">
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.TypeConverter</AssemblyReference>
+      <AssemblyReference>System.Core</AssemblyReference>
+      <AssemblyReference>System.Data</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.ObjectModel</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Text.RegularExpressions</AssemblyReference>
+      <AssemblyReference>System.Xaml</AssemblyReference>
+      <AssemblyReference>UiPath.Excel</AssemblyReference>
+      <AssemblyReference>UiPath.Excel.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.PDF</AssemblyReference>
+      <AssemblyReference>UiPath.PDF.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UiAutomation.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Workflow</AssemblyReference>
+    </scg:List>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Process Invoice Transaction" sap:VirtualizedContainerService.HintSize="1000,1400" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="filePath" />
+      <Variable x:TypeArguments="x:String" Name="fileName" />
+      <Variable x:TypeArguments="x:String" Name="pdfText" />
+      <Variable x:TypeArguments="x:String" Name="invoiceNumber" />
+      <Variable x:TypeArguments="x:String" Name="invoiceDate" />
+      <Variable x:TypeArguments="x:String" Name="totalAmount" />
+      <Variable x:TypeArguments="x:String" Name="taxAmount" />
+      <Variable x:TypeArguments="x:String" Name="outputExcelPath" />
+      <Variable x:TypeArguments="x:String" Name="sheetName" />
+      <Variable x:TypeArguments="x:String" Name="errorMessage" />
+      <Variable x:TypeArguments="sd:DataTable" Name="resultDt" />
+      <Variable x:TypeArguments="sd:DataColumn" Name="tmpColumn" />
+      <Variable x:TypeArguments="str:Match" Name="invoiceNumberMatch" />
+      <Variable x:TypeArguments="str:Match" Name="invoiceDateMatch" />
+      <Variable x:TypeArguments="str:Match" Name="totalAmountMatch" />
+      <Variable x:TypeArguments="str:Match" Name="taxAmountMatch" />
+    </Sequence.Variables>
+    <sap:WorkflowViewStateService.ViewState>
+      <scg:Dictionary x:TypeArguments="x:String, x:Object">
+        <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+      </scg:Dictionary>
+    </sap:WorkflowViewStateService.ViewState>
+    <ui:LogMessage DisplayName="Log Transaction Started" sap2010:WorkflowViewState.IdRef="LogMessage_1" Level="Info" Message="[&quot;Transaction started. Queue item reference: &quot; + If(in_TransactionItem Is Nothing, String.Empty, in_TransactionItem.Reference)]" />
+    <Assign DisplayName="Assign FilePath" sap2010:WorkflowViewState.IdRef="Assign_1">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[filePath]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[in_TransactionItem.SpecificContent("FilePath").ToString]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Assign FileName" sap2010:WorkflowViewState.IdRef="Assign_2">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[fileName]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[in_TransactionItem.SpecificContent("FileName").ToString]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Assign Output Excel Path" sap2010:WorkflowViewState.IdRef="Assign_3">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[outputExcelPath]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[If(Path.IsPathRooted(in_Config("OutputExcelPath").ToString), in_Config("OutputExcelPath").ToString, Path.Combine(Environment.CurrentDirectory, in_Config("OutputExcelPath").ToString))]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Assign Sheet Name" sap2010:WorkflowViewState.IdRef="Assign_4">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[sheetName]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[in_Config("OutputSheetName").ToString]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Sequence DisplayName="Build Result DataTable" sap2010:WorkflowViewState.IdRef="Sequence_5">
+      <Assign DisplayName="New Result DataTable" sap2010:WorkflowViewState.IdRef="Assign_13">
+        <Assign.To>
+          <OutArgument x:TypeArguments="sd:DataTable">[resultDt]</OutArgument>
+        </Assign.To>
+        <Assign.Value>
+          <InArgument x:TypeArguments="sd:DataTable">[New DataTable("InvoiceData")]</InArgument>
+        </Assign.Value>
+      </Assign>
+      <Assign sap2010:WorkflowViewState.IdRef="Assign_14">
+        <Assign.To>
+          <OutArgument x:TypeArguments="sd:DataColumn">[tmpColumn]</OutArgument>
+        </Assign.To>
+        <Assign.Value>
+          <InArgument x:TypeArguments="sd:DataColumn">[resultDt.Columns.Add("FileName", GetType(String))]</InArgument>
+        </Assign.Value>
+      </Assign>
+      <Assign sap2010:WorkflowViewState.IdRef="Assign_15">
+        <Assign.To>
+          <OutArgument x:TypeArguments="sd:DataColumn">[tmpColumn]</OutArgument>
+        </Assign.To>
+        <Assign.Value>
+          <InArgument x:TypeArguments="sd:DataColumn">[resultDt.Columns.Add("InvoiceNumber", GetType(String))]</InArgument>
+        </Assign.Value>
+      </Assign>
+      <Assign sap2010:WorkflowViewState.IdRef="Assign_16">
+        <Assign.To>
+          <OutArgument x:TypeArguments="sd:DataColumn">[tmpColumn]</OutArgument>
+        </Assign.To>
+        <Assign.Value>
+          <InArgument x:TypeArguments="sd:DataColumn">[resultDt.Columns.Add("InvoiceDate", GetType(String))]</InArgument>
+        </Assign.Value>
+      </Assign>
+      <Assign sap2010:WorkflowViewState.IdRef="Assign_17">
+        <Assign.To>
+          <OutArgument x:TypeArguments="sd:DataColumn">[tmpColumn]</OutArgument>
+        </Assign.To>
+        <Assign.Value>
+          <InArgument x:TypeArguments="sd:DataColumn">[resultDt.Columns.Add("TotalAmount", GetType(String))]</InArgument>
+        </Assign.Value>
+      </Assign>
+      <Assign sap2010:WorkflowViewState.IdRef="Assign_18">
+        <Assign.To>
+          <OutArgument x:TypeArguments="sd:DataColumn">[tmpColumn]</OutArgument>
+        </Assign.To>
+        <Assign.Value>
+          <InArgument x:TypeArguments="sd:DataColumn">[resultDt.Columns.Add("TaxAmount", GetType(String))]</InArgument>
+        </Assign.Value>
+      </Assign>
+      <Assign sap2010:WorkflowViewState.IdRef="Assign_19">
+        <Assign.To>
+          <OutArgument x:TypeArguments="sd:DataColumn">[tmpColumn]</OutArgument>
+        </Assign.To>
+        <Assign.Value>
+          <InArgument x:TypeArguments="sd:DataColumn">[resultDt.Columns.Add("Status", GetType(String))]</InArgument>
+        </Assign.Value>
+      </Assign>
+      <Assign sap2010:WorkflowViewState.IdRef="Assign_20">
+        <Assign.To>
+          <OutArgument x:TypeArguments="sd:DataColumn">[tmpColumn]</OutArgument>
+        </Assign.To>
+        <Assign.Value>
+          <InArgument x:TypeArguments="sd:DataColumn">[resultDt.Columns.Add("ErrorMessage", GetType(String))]</InArgument>
+        </Assign.Value>
+      </Assign>
+      <Assign sap2010:WorkflowViewState.IdRef="Assign_21">
+        <Assign.To>
+          <OutArgument x:TypeArguments="sd:DataColumn">[tmpColumn]</OutArgument>
+        </Assign.To>
+        <Assign.Value>
+          <InArgument x:TypeArguments="sd:DataColumn">[resultDt.Columns.Add("ProcessedTime", GetType(String))]</InArgument>
+        </Assign.Value>
+      </Assign>
+    </Sequence>
+    <TryCatch DisplayName="Try Process Invoice" sap2010:WorkflowViewState.IdRef="TryCatch_1">
+      <TryCatch.Try>
+        <Sequence DisplayName="Try" sap2010:WorkflowViewState.IdRef="Sequence_6">
+          <If Condition="[String.IsNullOrWhiteSpace(filePath) OrElse Not File.Exists(filePath) OrElse Not filePath.ToLower.EndsWith(&quot;.pdf&quot;)]" DisplayName="Validate PDF Path" sap2010:WorkflowViewState.IdRef="If_1">
+            <If.Then>
+              <Sequence DisplayName="Then" sap2010:WorkflowViewState.IdRef="Sequence_2">
+                <Throw DisplayName="Throw Invalid PDF" Exception="[New UiPath.Core.BusinessRuleException(&quot;Invalid PDF queue item or file not found: &quot; + filePath)]" sap2010:WorkflowViewState.IdRef="Throw_1" />
+              </Sequence>
+            </If.Then>
+          </If>
+          <ui:ReadPDFText DisplayName="Read PDF Text" FileName="[filePath]" sap2010:WorkflowViewState.IdRef="ReadPDFText_1" PreserveFormatting="True" Range="All" Text="[pdfText]" />
+          <ui:LogMessage DisplayName="Log PDF Read Completed" sap2010:WorkflowViewState.IdRef="LogMessage_2" Level="Info" Message="[&quot;PDF read completed for &quot; + fileName + &quot;. Text length: &quot; + If(pdfText Is Nothing, &quot;0&quot;, pdfText.Length.ToString)]" />
+          <If Condition="[String.IsNullOrWhiteSpace(pdfText)]" DisplayName="Validate PDF Text" sap2010:WorkflowViewState.IdRef="If_2">
+            <If.Then>
+              <Sequence DisplayName="Then" sap2010:WorkflowViewState.IdRef="Sequence_3">
+                <Throw DisplayName="Throw Empty PDF Text" Exception="[New UiPath.Core.BusinessRuleException(&quot;Empty PDF text extracted from &quot; + fileName)]" sap2010:WorkflowViewState.IdRef="Throw_2" />
+              </Sequence>
+            </If.Then>
+          </If>
+          <Assign DisplayName="Normalize PDF Text For Regex" sap2010:WorkflowViewState.IdRef="Assign_34">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[pdfText]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[Regex.Replace(Regex.Replace(Regex.Replace(Regex.Replace(pdfText, "(?im)\b(INV-[A-Z0-9]*\d)\s+(\d{1,6})\b", "$1$2"), "(?im)\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})\s+(\d{1,2})\s*,?\s*(\d{4})", "$1 $2$3, $4"), "(?m)([$])\s*(?:\r?\n|\s)+(\d+)\s*(?:\r?\n|\s)*\.\s*(?:\r?\n|\s)*(\d)\s*(?:\r?\n|\s)*(\d)\b", "${1}$2.$3$4"), "(?m)([$])\s*(?:\r?\n|\s)*\.\s*(?:\r?\n|\s)*(\d)\s*(?:\r?\n|\s)*(\d)\b", "${1}0.$2$3")]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Regex Invoice Number Matches" sap2010:WorkflowViewState.IdRef="Assign_5">
+            <Assign.To>
+              <OutArgument x:TypeArguments="str:Match">[invoiceNumberMatch]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="str:Match">[Regex.Match(pdfText, in_Config("RegexInvoiceNumber").ToString, RegexOptions.IgnoreCase Or RegexOptions.Multiline, TimeSpan.FromMilliseconds(5000))]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Regex Invoice Date Matches" sap2010:WorkflowViewState.IdRef="Assign_6">
+            <Assign.To>
+              <OutArgument x:TypeArguments="str:Match">[invoiceDateMatch]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="str:Match">[Regex.Match(pdfText, in_Config("RegexInvoiceDate").ToString, RegexOptions.IgnoreCase Or RegexOptions.Multiline, TimeSpan.FromMilliseconds(5000))]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Regex Total Amount Matches" sap2010:WorkflowViewState.IdRef="Assign_7">
+            <Assign.To>
+              <OutArgument x:TypeArguments="str:Match">[totalAmountMatch]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="str:Match">[Regex.Match(pdfText, in_Config("RegexTotalAmount").ToString, RegexOptions.IgnoreCase Or RegexOptions.Multiline, TimeSpan.FromMilliseconds(5000))]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Regex Tax Amount Matches" sap2010:WorkflowViewState.IdRef="Assign_8">
+            <Assign.To>
+              <OutArgument x:TypeArguments="str:Match">[taxAmountMatch]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="str:Match">[Regex.Match(pdfText, in_Config("RegexTaxAmount").ToString, RegexOptions.IgnoreCase Or RegexOptions.Multiline, TimeSpan.FromMilliseconds(5000))]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Assign Invoice Number" sap2010:WorkflowViewState.IdRef="Assign_9">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[invoiceNumber]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(invoiceNumberMatch IsNot Nothing AndAlso invoiceNumberMatch.Success, invoiceNumberMatch.Groups("value").Value.Trim, String.Empty)]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Assign Invoice Date" sap2010:WorkflowViewState.IdRef="Assign_10">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[invoiceDate]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(invoiceDateMatch IsNot Nothing AndAlso invoiceDateMatch.Success, invoiceDateMatch.Groups("value").Value.Trim, String.Empty)]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Assign Total Amount" sap2010:WorkflowViewState.IdRef="Assign_11">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[totalAmount]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(totalAmountMatch IsNot Nothing AndAlso totalAmountMatch.Success, totalAmountMatch.Groups("value").Value.Trim, String.Empty)]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Assign Tax Amount" sap2010:WorkflowViewState.IdRef="Assign_12">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[taxAmount]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(taxAmountMatch IsNot Nothing AndAlso taxAmountMatch.Success, taxAmountMatch.Groups("value").Value.Trim, String.Empty)]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <ui:LogMessage DisplayName="Log Regex Extraction Result" sap2010:WorkflowViewState.IdRef="LogMessage_3" Level="Info" Message="[String.Format(&quot;Regex extraction result for {0}: InvoiceNumber={1}, InvoiceDate={2}, TotalAmount={3}, TaxAmount={4}&quot;, fileName, invoiceNumber, invoiceDate, totalAmount, taxAmount)]" />
+          <If Condition="[String.IsNullOrWhiteSpace(invoiceNumber) OrElse String.IsNullOrWhiteSpace(invoiceDate) OrElse String.IsNullOrWhiteSpace(totalAmount) OrElse String.IsNullOrWhiteSpace(taxAmount)]" DisplayName="Validate Extracted Invoice Data" sap2010:WorkflowViewState.IdRef="If_3">
+            <If.Then>
+              <Sequence DisplayName="Then" sap2010:WorkflowViewState.IdRef="Sequence_4">
+                <Throw DisplayName="Throw Missing Invoice Data" Exception="[New UiPath.Core.BusinessRuleException(&quot;Missing invoice data in &quot; + fileName)]" sap2010:WorkflowViewState.IdRef="Throw_3" />
+              </Sequence>
+            </If.Then>
+          </If>
+          <ui:AddDataRow DataRow="{x:Null}" ArrayRow="[New Object() {fileName, invoiceNumber, invoiceDate, totalAmount, taxAmount, &quot;Success&quot;, String.Empty, DateTime.Now.ToString(&quot;yyyy-MM-dd HH:mm:ss&quot;)}]" DataTable="[resultDt]" DisplayName="Add Success Data Row" sap2010:WorkflowViewState.IdRef="AddDataRow_1" />
+          <ui:AppendRange DataTable="[resultDt]" DisplayName="Append Success Row" sap2010:WorkflowViewState.IdRef="AppendRange_1" SheetName="[sheetName]" WorkbookPath="[outputExcelPath]" />
+          <ui:LogMessage DisplayName="Log Excel Updated" sap2010:WorkflowViewState.IdRef="LogMessage_4" Level="Info" Message="[&quot;Excel updated for successful invoice transaction: &quot; + outputExcelPath]" />
+        </Sequence>
+      </TryCatch.Try>
+      <TryCatch.Catches>
+        <Catch x:TypeArguments="ui:BusinessRuleException" sap2010:WorkflowViewState.IdRef="Catch`1_1">
+          <ActivityAction x:TypeArguments="ui:BusinessRuleException">
+            <ActivityAction.Argument>
+              <DelegateInArgument x:TypeArguments="ui:BusinessRuleException" Name="exception" />
+            </ActivityAction.Argument>
+            <Sequence DisplayName="Catch Business Exception" sap2010:WorkflowViewState.IdRef="Sequence_8">
+              <Assign DisplayName="Assign Business Error Message" sap2010:WorkflowViewState.IdRef="Assign_22">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:String">[errorMessage]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[exception.Message]</InArgument>
+                </Assign.Value>
+              </Assign>
+              <Assign DisplayName="Clone Result Schema For Business Failure" sap2010:WorkflowViewState.IdRef="Assign_23">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="sd:DataTable">[resultDt]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="sd:DataTable">[resultDt.Clone()]</InArgument>
+                </Assign.Value>
+              </Assign>
+              <ui:AddDataRow DataRow="{x:Null}" ArrayRow="[New Object() {fileName, invoiceNumber, invoiceDate, totalAmount, taxAmount, &quot;Failed&quot;, errorMessage, DateTime.Now.ToString(&quot;yyyy-MM-dd HH:mm:ss&quot;)}]" DataTable="[resultDt]" DisplayName="Add Failed Business Data Row" sap2010:WorkflowViewState.IdRef="AddDataRow_2" />
+              <ui:AppendRange DataTable="[resultDt]" DisplayName="Append Business Failure Row" sap2010:WorkflowViewState.IdRef="AppendRange_2" SheetName="[sheetName]" WorkbookPath="[outputExcelPath]" />
+              <ui:LogMessage DisplayName="Log Business Exception" sap2010:WorkflowViewState.IdRef="LogMessage_5" Level="Error" Message="[&quot;Business exception while processing invoice &quot; + fileName + &quot;: &quot; + errorMessage]" />
+              <Rethrow DisplayName="Rethrow Business Exception" sap2010:WorkflowViewState.IdRef="Rethrow_1" />
+            </Sequence>
+          </ActivityAction>
+        </Catch>
+        <Catch x:TypeArguments="s:Exception" sap2010:WorkflowViewState.IdRef="Catch`1_2">
+          <ActivityAction x:TypeArguments="s:Exception">
+            <ActivityAction.Argument>
+              <DelegateInArgument x:TypeArguments="s:Exception" Name="exception" />
+            </ActivityAction.Argument>
+            <Sequence DisplayName="Catch Application Exception" sap2010:WorkflowViewState.IdRef="Sequence_10">
+              <Assign DisplayName="Assign Application Error Message" sap2010:WorkflowViewState.IdRef="Assign_32">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:String">[errorMessage]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[exception.Message]</InArgument>
+                </Assign.Value>
+              </Assign>
+              <Assign DisplayName="Clone Result Schema For Application Failure" sap2010:WorkflowViewState.IdRef="Assign_33">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="sd:DataTable">[resultDt]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="sd:DataTable">[resultDt.Clone()]</InArgument>
+                </Assign.Value>
+              </Assign>
+              <ui:AddDataRow DataRow="{x:Null}" ArrayRow="[New Object() {fileName, invoiceNumber, invoiceDate, totalAmount, taxAmount, &quot;Failed&quot;, errorMessage, DateTime.Now.ToString(&quot;yyyy-MM-dd HH:mm:ss&quot;)}]" DataTable="[resultDt]" DisplayName="Add Failed Application Data Row" sap2010:WorkflowViewState.IdRef="AddDataRow_3" />
+              <ui:AppendRange DataTable="[resultDt]" DisplayName="Append Application Failure Row" sap2010:WorkflowViewState.IdRef="AppendRange_3" SheetName="[sheetName]" WorkbookPath="[outputExcelPath]" />
+              <ui:LogMessage DisplayName="Log Application Exception" sap2010:WorkflowViewState.IdRef="LogMessage_6" Level="Error" Message="[&quot;Application exception while processing invoice &quot; + fileName + &quot;: &quot; + errorMessage]" />
+              <Rethrow DisplayName="Rethrow Application Exception" sap2010:WorkflowViewState.IdRef="Rethrow_2" />
+            </Sequence>
+          </ActivityAction>
+        </Catch>
+      </TryCatch.Catches>
+    </TryCatch>
+    <ui:LogMessage DisplayName="Log Queue Transaction Completed" sap2010:WorkflowViewState.IdRef="LogMessage_7" Level="Info" Message="[&quot;Queue transaction completed for &quot; + fileName]" />
+  </Sequence>
+</Activity>

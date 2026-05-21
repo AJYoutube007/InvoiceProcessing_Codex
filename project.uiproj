@@ -1,0 +1,6 @@
+{
+  "Name": "Invoice_PDF_Processing",
+  "ProjectType": "Process",
+  "Description": "Robotic Enterprise Framework",
+  "MainFile": "Main.xaml"
+}
